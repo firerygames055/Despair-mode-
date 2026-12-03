@@ -1,285 +1,100 @@
-game.ReplicatedStorage.GameData.LatestRoom.Changed:Wait()
+---====== load spawner ======---
+local Spawner = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/DOORS-Entity-Spawner-V2/main/init.luau"))()
 
--- Load Entity Spawner V2
-local spawner = loadstring(game:HttpGet(
-	"https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Entity%20Spawner/V2/Source.lua"
-	))()
-
-local TweenService = game:GetService("TweenService")
-local Lighting = game:GetService("Lighting")
-local workspace = game:GetService("Workspace")
-local Players = game:GetService("Players")
-
-local player = Players.LocalPlayer
-
--- ====== Spawn effect  ====== --
-local cue = Instance.new("Sound")
-cue.Parent = workspace
-cue.Name = "Spawn1"
-cue.SoundId = "rbxassetid://101758088162234"
-cue.Volume = 5
-cue:Play()
-
--- Room colour change
-local redtweeninfo = TweenInfo.new(3)
-local redinfo = {Color = Color3.new(1, 0, 0)}
-
-for _, v in pairs(workspace.CurrentRooms:GetDescendants()) do
-	if v:IsA("Light") then
-		TweenService:Create(v, redtweeninfo, redinfo):Play()
-		if v.Parent.Name == "LightFixture" then
-			TweenService:Create(v.Parent, redtweeninfo, redinfo):Play()
-		end
-	end
-end
-
--- Camera shake
-local CameraShaker = require(game.ReplicatedStorage.CameraShaker)
-local camShake = CameraShaker.new(Enum.RenderPriority.Camera.Value, function(Cf)
-	workspace.CurrentCamera.CFrame *= Cf
-end)
-camShake:Start()
-camShake:Shake(CameraShaker.Presets.Earthquake)
-
-task.wait(1)
-
--- ====== Create the entity ======
-local entity = spawner.Create({
-	Entity = {
-		Name = "The Multimonster",
-		Asset = "rbxassetid://114689754707968",
-		HeightOffset = 0
-	},
-
-	Lights = {
-		Flicker = {Enabled = false, Duration = 5},
-		Shatter = true,
-		Repair = false
-	},
-
-	Movement = {
-		Speed = 250,
-		Delay = 2,
-		Reversed = false
-	},
-
-	Damage = {
-		Enabled = true,
-		Range = 45,
-		Amount = 125
-	},
-
-	Crucifixion = {
-		Enabled = true,
-		Range = 25,
-		Resist = false,
-		Break = true
-	},
-
-	Rebounding = {
-		Enabled = true,
-		Type = "Ambush", -- "Blitz"
-		Min = 5,
-		Max = 5,
-		Delay = 0
-	},
-
-	Death = {
-		Type = "Guiding",
-		Hints = {"You died to the entity know as The multimonster", "It cues it's arrival by making a loud noise and turning the lights red", "You might have to hop in and out of your closet", "Use what you have learnt from ambush!"},
-		Cause = "The multimonster"
-	}
+---====== create entity ======---q
+local MyEntity = Spawner:Create({
+    Entity = {
+        Name = "The Multimonster",
+        Asset = "rbxassetid://114689754707968",
+        HeightOffset = 0
+    },
+    Movement = {
+        Speed = 100,
+        Delay = 4,
+        Reversed = false
+    },
+    Damage = {
+        Enabled = true,
+		IgnoreHiding = false,
+        Range = 40,
+        Amount = 125
+    },
+    Rebounding = {
+        Enabled = true,
+        Type = "Ambush", -- "Blitz"
+        Min = 5,
+        Max = 5,
+        Delay = 2
+    },
+    Lights = {
+        Flicker = {
+            Enabled = false,
+            Duration = 1
+        },
+        Shatter = true,
+        Repair = false
+    },
+    Earthquake = {
+        Enabled = true
+    },
+    CameraShake = {
+        Enabled = true,
+        Values = {1.5, 20, 0.1, 1}, -- Magnitude, Roughness, FadeIn, FadeOut
+        Range = 100
+    },
+    Crucifixion = {
+        Type = "Curious", -- "Guiding"
+        Enabled = true,
+        Range = 40,
+        Resist = false,
+        Break = true
+    },
+    Death = {
+        Type = "Guiding", -- "Curious"
+        Hints = {"Testing entity", "If you died to the entity thatmeans all assets are working", "Further testing will be included", "Good luck"},
+        Cause = "The multimonnster"
+    }
 })
 
--- Callback khi spawn (giữ print của bạn + achievement)
-entity:SetCallback("OnSpawned", function()
-	print("Hunger đã spawn")
+---====== advanced ======---
+MyEntity:SetCallback("OnSpawned", function()
+    print("Entity has spawned")
 end)
 
-entity:SetCallback("OnDespawning", function()
-	print("Hunger đã despawning")
-	local TweenService = game:GetService("TweenService")
-
-	-- Tạo âm thanh
-	local sound = Instance.new("Sound")
-	sound.SoundId = "rbxassetid://9125712561"
-	sound.Volume = 10
-	sound.PlaybackSpeed = 0.4
-	sound.Looped = false
-	sound.Parent = workspace
-
-	-- Load âm thanh trước
-	sound.Loaded:Wait()
-
-	-- Phát âm thanh ngay
-	sound:Play()
-
-	-- Chờ 2.5 giây trước khi bắt đầu fade
-	task.delay(2, function()
-		-- Tween giảm volume từ 10 xuống 0 trong 2 giây
-		local tween = TweenService:Create(sound, TweenInfo.new(5), {Volume = 0})
-		tween:Play()
-
-		-- Khi tween kết thúc → destroy âm thanh
-		tween.Completed:Connect(function()
-			sound:Destroy()
-		end)
-	end)
+MyEntity:SetCallback("OnStartMoving", function()
+    print("Entity has started moving")
 end)
 
-entity:SetCallback("OnDamagePlayer", function(newHealth)
-		local player = game.Players.LocalPlayer
-		local playerGui = player:WaitForChild("PlayerGui")
-		local character = player.Character or player.CharacterAdded:Wait()
-		local humanoid = character:WaitForChild("Humanoid")
-		local camera = workspace.CurrentCamera
+MyEntity:SetCallback("OnEnterRoom", function(room: Model, firstTime: boolean)
+    if firstTime == true then
+        print("Entity has entered room: ".. room.Name.. " for the first time")
+    else
+        print("Entity has entered room: ".. room.Name.. " again")
+    end
+end)
 
-		-- Bắt đầu Jumpscare nếu player chết
-		if newHealth <= 0 then
-			local screenGui = Instance.new("ScreenGui")
-			screenGui.Parent = playerGui
-			screenGui.Name = "ScreenGui"
-			screenGui.IgnoreGuiInset = true
-
-			local stopEffects = false
-			local doneFading = false
-
-			-- Âm thanh jumpscare
-			local killSound = Instance.new("Sound")
-			killSound.Parent = workspace
-			killSound.PlaybackSpeed = 1
-			killSound.SoundId = "rbxassetid://127403234941202"
-			killSound.Name = "Dear god death sound chat"
-			killSound.Volume = 10
-			killSound.Looped = true
-
-			-- Hiệu ứng âm thanh
-			Instance.new("FlangeSoundEffect", killSound).Rate = 0.2
-			Instance.new("TremoloSoundEffect", killSound).Frequency = 1
-			Instance.new("PitchShiftSoundEffect", killSound).Octave = 1
-			Instance.new("DistortionSoundEffect", killSound).Level = 0.2
-
-			-- UI
-			local background = Instance.new("ImageLabel", screenGui)
-			background.Size = UDim2.new(1, 0, 1, 0)
-			background.Image = "rbxassetid://1712510813"
-			background.ImageTransparency = 0.5
-			background.BackgroundColor3 = Color3.new(0, 0, 0)
-			background.BackgroundTransparency = 0
-
-			local face = Instance.new("ImageLabel", screenGui)
-			face.AnchorPoint = Vector2.new(0.5, 0.5)
-			face.Position = UDim2.new(0.5, 0, 0.589, 0)
-			face.Size = UDim2.new(0, 1, 0, 1)
-			face.Image = "rbxassetid://136343543761017"
-			face.BackgroundTransparency = 1
-
-			local text = Instance.new("ImageLabel", screenGui)
-			text.AnchorPoint = Vector2.new(0.5, 0.5)
-			text.Position = UDim2.new(0.5, 0, 0.5, 0)
-			text.Size = UDim2.new(0, 150, 0, 150)
-			text.Image = "rbxassetid://99132041298170"
-			text.BackgroundTransparency = 1
-
-			killSound:Play()
-
-			-- Camera zoom
-			local startFov = camera.FieldOfView
-			local zoomFov = 60
-			local zoomDuration = 1.1
-
-			camera.CameraType = Enum.CameraType.Scriptable
-			game:GetService("TweenService"):Create(camera, TweenInfo.new(zoomDuration), {FieldOfView = zoomFov}):Play()
-
-			game:GetService("TweenService"):Create(face, TweenInfo.new(zoomDuration), {
-				Size = UDim2.new(0, 1200, 0, 1200),
-				Position = UDim2.new(0.5, 0, 0.5, 0)
-			}):Play()
-
-			-- Jumpscare Effects
-			task.spawn(function()
-				while not stopEffects do
-					background.ImageTransparency = 0.3
-					background.BackgroundTransparency = 0
-					task.wait(0.1)
-					background.ImageTransparency = 0
-					background.BackgroundTransparency = 0.3
-					task.wait(0.1)
-				end
-			end)
-
-			task.spawn(function()
-				while not stopEffects do
-					background.Image = "rbxassetid://131073231978514"
-					task.wait(0.0589)
-					background.Image = "rbxassetid://105841646930424"
-					task.wait(0.0589)
-				end
-			end)
-
-			task.spawn(function()
-				while not stopEffects do
-					face.Rotation = 10
-					face.Image = "rbxassetid://133957529033898"
-					task.wait(0)
-					face.Rotation = -10
-					task.wait(0)
-				end
-			end)
-
-			task.spawn(function()
-				while not stopEffects do
-					text.Image = "rbxassetid://88490592395124"
-					task.wait(0.0589)
-					text.Image = "rbxassetid://99132041298170"
-					task.wait(0.0589)
-				end
-			end)
-
-			task.spawn(function()
-				while not stopEffects do
-					text.Position = UDim2.new(math.random(), 0, math.random(), 0)
-					task.wait(0.05)
-				end
-			end)
-
-			task.spawn(function()
-				while not stopEffects do
-					text.ImageTransparency = 0
-					task.wait(0.1)
-					text.ImageTransparency = 1
-					task.wait(0.1)
-				end
-			end)
-
-			-- Đợi và fade out
-			task.wait(zoomDuration)
-			stopEffects = true
-			killSound:Stop()
-
-			task.spawn(function()
-				while not doneFading do
-					face.ImageTransparency = math.min(face.ImageTransparency + 0.1, 1)
-					text.ImageTransparency = math.min(text.ImageTransparency + 0.1, 1)
-					background.ImageTransparency = math.min(background.ImageTransparency + 0.1, 1)
-					background.BackgroundTransparency = math.min(background.BackgroundTransparency + 0.1, 1)
-					if face.ImageTransparency >= 1 then
-						doneFading = true
-					end
-					task.wait(0.05)
-				end
-				screenGui:Destroy()
-			end)
-
-			task.wait(0.4)
-			camera.CameraType = Enum.CameraType.Custom
-			camera.FieldOfView = startFov
+MyEntity:SetCallback("OnLookAt", function(lineOfSight: boolean)
+	if lineOfSight == true then
+		print("Player is looking at entity")
+	else
+		print("Player view is obstructed by something")
 	end
 end)
 
-entity:Run()
+MyEntity:SetCallback("OnRebounding", function(startOfRebound: boolean)
+    if startOfRebound == true then
+        print("Entity has started rebounding")
+	else
+        print("Entity has finished rebounding")
+	end
+end)
 
----====== Load achievement giver ======---
+MyEntity:SetCallback("OnDespawning", function()
+    print("Entity is despawning")
+end)
+
+MyEntity:SetCallback("OnDespawned", function()
+   ---====== Load achievement giver ======---
 local achievementGiver = loadstring(game:HttpGet("https://raw.githubusercontent.com/RegularVynixu/Utilities/main/Doors/Custom%20Achievements/Source.lua"))()
 
 ---====== Display achievement ======---
@@ -289,3 +104,82 @@ achievementGiver({
     Reason = "Encounter and survive a rare entity know as A-60",
     Image = "rbxassetid://110592293391287"
 })
+end)
+
+--====== Damage & Jumpscare Logic ======--
+entity:SetCallback("OnDamagePlayer", function(newHealth)
+ print(newHealth == 0 and "Entity has killed the player" or "Entity has damaged the player")
+
+ local player = game.Players.LocalPlayer
+ if not player then return end
+
+ if player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("JumpscareGui") then
+  player.PlayerGui.JumpscareGui:Destroy()
+ end
+
+ local gui = Instance.new("ScreenGui", player:WaitForChild("PlayerGui"))
+ gui.Name = "JumpscareGui"
+ gui.IgnoreGuiInset = true
+ gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+ local background = Instance.new("Frame", gui)
+ background.Size = UDim2.new(1, 0, 1, 0)
+ background.BackgroundColor3 = Color3.fromRGB(255, 0, 0)
+ background.BorderSizePixel = 0
+ background.BackgroundTransparency = 1
+ background.ZIndex = 999
+
+ local imageLabel = Instance.new("ImageLabel", gui)
+ imageLabel.Size = UDim2.new(0, 0, 0, 0)
+ imageLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+ imageLabel.Position = UDim2.new(0.5, 0, 0.5, 0)
+ imageLabel.Image = "rbxassetid://12145534911"
+ imageLabel.ImageTransparency = 1
+ imageLabel.BackgroundTransparency = 1
+ imageLabel.ZIndex = 999
+
+ local TweenService = game:GetService("TweenService")
+ local tweenInfo = TweenInfo.new(0.1, Enum.EasingStyle.Linear)
+ TweenService:Create(imageLabel, tweenInfo, {
+  Size = UDim2.new(0, 580, 0, 580),
+  ImageTransparency = 0,
+  Rotation = math.random(10, 10)
+ }):Play()
+
+ local faces = {
+  "12145534911", "12145554242", "12145599498", "12145599275", "12155335619",
+  "12145598814", "12146135062", "11378285585", "1972219024", "1822114127",
+  "3413871766", "3354536350", "17865063", "4749623118", "1857893092",
+  "4508624823", "6309704436", "10458678325"
+ }
+
+ local running = true
+ task.spawn(function()
+  while running do
+   imageLabel.Image = "rbxassetid://" .. faces[math.random(1, #faces)]
+   task.wait(0.07)
+  end
+ end)
+
+ wait(0.4)
+ TweenService:Create(background, TweenInfo.new(2), {BackgroundTransparency = 1}):Play()
+ TweenService:Create(imageLabel, TweenInfo.new(1.5), {ImageTransparency = 0.1}):Play()
+
+ task.wait(2)
+ running = false
+ gui:Destroy()
+
+ local character = player.Character
+ if character and character:FindFirstChild("Humanoid") and character.Humanoid.Health > 0 then
+  character.Humanoid.Health = 0
+ end
+
+ local stats = game.ReplicatedStorage:FindFirstChild("GameStats")
+ if stats and stats:FindFirstChild("Player_"..player.Name) then
+  stats["Player_"..player.Name].Total.DeathCause.Value = "A-60"
+ end
+end)
+
+--====== Run entity ======--
+
+MyEntity:Run()
